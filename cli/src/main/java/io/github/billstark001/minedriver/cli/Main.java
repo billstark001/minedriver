@@ -3,6 +3,7 @@ package io.github.billstark001.minedriver.cli;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.github.billstark001.minedriver.protocol.BuildInfo;
 import io.github.billstark001.minedriver.protocol.Connection;
 import io.github.billstark001.minedriver.protocol.Json;
 import io.github.billstark001.minedriver.protocol.RpcClient;
@@ -15,6 +16,10 @@ public final class Main {
   private Main() {}
 
   public static void main(String[] arguments) {
+    if (arguments.length == 1 && arguments[0].equals("--version")) {
+      System.out.println("MineDriver " + BuildInfo.VERSION);
+      return;
+    }
     try {
       if (arguments.length < 2)
         throw new IllegalArgumentException(

@@ -28,16 +28,19 @@ public final class InputRegression implements Scenario {
                   .getClass()
                   .getDeclaredMethod("keyPress", long.class, int.class, KeyEvent.class);
           method.setAccessible(true);
-          method.invoke(
-              client.keyboardHandler,
-              client.getWindow().handle(),
-              1,
-              new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
-          method.invoke(
-              client.keyboardHandler,
-              client.getWindow().handle(),
-              0,
-              new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
+          KeyEvent escape =
+              switch (net.minecraft.SharedConstants.getCurrentVersion().name()) {
+                case "26.4", "26.4.1" ->
+                    KeyEvent.class
+                        .getConstructor(int.class, int.class, int.class, boolean.class)
+                        .newInstance(InputConstants.KEY_ESCAPE, 0, 0, false);
+                default ->
+                    KeyEvent.class
+                        .getConstructor(int.class, int.class, int.class)
+                        .newInstance(InputConstants.KEY_ESCAPE, 0, 0);
+              };
+          method.invoke(client.keyboardHandler, client.getWindow().handle(), 1, escape);
+          method.invoke(client.keyboardHandler, client.getWindow().handle(), 0, escape);
           return null;
         });
     context.call(
@@ -112,7 +115,8 @@ public final class InputRegression implements Scenario {
   }
 
   private static boolean sdl() {
-    return net.minecraft.SharedConstants.getCurrentVersion().name().equals("26.3");
+    return java.util.List.of("26.3", "26.4", "26.4.1")
+        .contains(net.minecraft.SharedConstants.getCurrentVersion().name());
   }
 
   private static boolean polled(int key) throws Exception {

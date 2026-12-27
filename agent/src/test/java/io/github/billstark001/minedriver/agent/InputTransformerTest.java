@@ -92,6 +92,25 @@ class InputTransformerTest {
         new Object[] {0x100000001L, 0, 0, 0});
   }
 
+  @Test
+  void sdlDropIsolationWithAndWithoutWindowHandle() throws Exception {
+    var paths = java.util.List.of("fixture.txt");
+    verifyLegacyCallback(
+        "net/minecraft/client/MouseHandler",
+        "onDrop",
+        "(Ljava/util/List;)V",
+        new Class<?>[] {java.util.List.class},
+        new Object[] {paths},
+        null);
+    verifyLegacyCallback(
+        "net/minecraft/client/MouseHandler",
+        "onDrop",
+        "(JLjava/util/List;)V",
+        new Class<?>[] {long.class, java.util.List.class},
+        new Object[] {1L, paths},
+        null);
+  }
+
   private static void verifyLegacyCallback(
       String owner,
       String name,
@@ -149,10 +168,10 @@ class InputTransformerTest {
     } finally {
       InputGate.isolation(false);
     }
-    callback.invoke(instance, release);
+    if (release != null) callback.invoke(instance, release);
     callback.invoke(instance, press);
     assertEquals(2, type.getField("calls").getInt(instance));
-    callback.invoke(instance, release);
+    if (release != null) callback.invoke(instance, release);
   }
 
   @Test

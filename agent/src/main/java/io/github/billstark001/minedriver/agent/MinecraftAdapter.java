@@ -7,7 +7,8 @@ import java.util.function.Consumer;
 
 /** Explicit Mojang-named development-runtime contracts; no version-range guessing. */
 class MinecraftAdapter {
-  static final List<String> VERSIONS = List.of("1.21.1", "1.21.11", "26.1.2", "26.2", "26.3");
+  static final List<String> VERSIONS =
+      List.of("1.21.1", "1.21.11", "26.1.2", "26.2", "26.3", "26.4", "26.4.1");
 
   static MinecraftAdapter forVersion(String version) {
     return switch (version) {
@@ -27,13 +28,8 @@ class MinecraftAdapter {
           };
       case "26.1.2" -> new BeforeGui(true);
       case "26.2" -> new MinecraftAdapter();
-      case "26.3" ->
-          new MinecraftAdapter() {
-            @Override
-            boolean sdl() {
-              return true;
-            }
-          };
+      case "26.3" -> new Sdl();
+      case "26.4", "26.4.1" -> new Sdl264();
       default ->
           throw new DriverException(
               "UNSUPPORTED_API", "No native window/input adapter for Minecraft " + version);
@@ -42,6 +38,64 @@ class MinecraftAdapter {
 
   boolean sdl() {
     return false;
+  }
+
+  private static class Sdl extends MinecraftAdapter {
+    @Override
+    boolean sdl() {
+      return true;
+    }
+
+    @Override
+    int secondaryKey(GameRuntime game, int key, int scanCode, int modifiers) {
+      // SDL supplies a physical scancode first and a layout-aware keycode second.
+      // Preserve the explicit second value accepted by input.key on 26.3.
+      if (scanCode != 0) return scanCode;
+      return (int)
+          Reflect.call(
+              game.type("org.lwjgl.sdl.SDLKeyboard"),
+              "SDL_GetKeyFromScancode",
+              key,
+              (short) modifiers,
+              true);
+    }
+  }
+
+  private static final class Sdl264 extends Sdl {
+    @Override
+    Object executeCommand(GameRuntime game, Object commands, Object source, String command) {
+      // 26.4 split the dispatcher into parse and suggestion trees. Unpack validates
+      // syntax and executeAll keeps Brigadier's integer result and exceptions.
+      Object context = Reflect.call(game.type("net.minecraft.commands.ParseContext"), "of", source);
+      Object parsed = Reflect.call(Reflect.call(commands, "parseBox"), "parse", command, context);
+      Class<?> listener = game.type("com.mojang.brigadier.ResultConsumer");
+      Object ignored =
+          java.lang.reflect.Proxy.newProxyInstance(
+              listener.getClassLoader(), new Class<?>[] {listener}, (proxy, method, args) -> null);
+      return Reflect.call(Reflect.call(parsed, "unpack"), "executeAll", source, ignored);
+    }
+
+    @Override
+    boolean hasPressedButtonFields() {
+      return false;
+    }
+
+    @Override
+    Object keyEvent(Class<?> type, int key, int scanCode, int modifiers, boolean repeat) {
+      return Reflect.create(type, key, scanCode, modifiers, repeat);
+    }
+  }
+
+  boolean hasPressedButtonFields() {
+    return true;
+  }
+
+  Object executeCommand(GameRuntime game, Object commands, Object source, String command) {
+    return Reflect.call(Reflect.call(commands, "getDispatcher"), "execute", command, source);
+  }
+
+  Object keyEvent(Class<?> type, int key, int scanCode, int modifiers, boolean repeat) {
+    return Reflect.create(type, key, scanCode, modifiers);
   }
 
   boolean preedit() {
@@ -76,15 +130,21 @@ class MinecraftAdapter {
             : Reflect.call(constants, "isKeyDown", window, key));
   }
 
+  int secondaryKey(GameRuntime game, int key, int scanCode, int modifiers) {
+    return scanCode;
+  }
+
   void key(GameRuntime game, int key, int scanCode, int modifiers, int action) {
     Class<?> event = game.type("net.minecraft.client.input.KeyEvent");
+    // InputConstants.REPEAT is -1 on SDL and 2 on GLFW.
+    boolean repeat = action == (sdl() ? -1 : 2);
     Reflect.callback(
         Reflect.field(game.minecraft, "keyboardHandler"),
         "keyPress",
         new Class<?>[] {long.class, int.class, event},
         handle(Reflect.call(game.minecraft, "getWindow")),
         action,
-        Reflect.create(event, key, scanCode, modifiers));
+        keyEvent(event, key, secondaryKey(game, key, scanCode, modifiers), modifiers, repeat));
   }
 
   void character(GameRuntime game, int codepoint) {
@@ -106,14 +166,17 @@ class MinecraftAdapter {
   }
 
   void activate(GameRuntime game, Object widget) {
+    int enter =
+        (int) Reflect.field(game.type("com.mojang.blaze3d.platform.InputConstants"), "KEY_RETURN");
     Reflect.call(
         widget,
         "onPress",
-        Reflect.create(
+        keyEvent(
             game.type("net.minecraft.client.input.KeyEvent"),
-            Reflect.field(game.type("com.mojang.blaze3d.platform.InputConstants"), "KEY_RETURN"),
+            enter,
+            secondaryKey(game, enter, 0, 0),
             0,
-            0));
+            false));
   }
 
   Object mouseEvent(GameRuntime game, double x, double y, int button, int modifiers) {

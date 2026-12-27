@@ -1,6 +1,28 @@
 # Compatibility and validation
 
-Validation records cover specific combinations on Windows and Gradle 9.5.0. Runs use JDK 25.0.2 unless noted. The original October 6 matrix used `0.1.0-SNAPSHOT`. The initial October 18 follow-up used development changes after `0.2.0`. Release-specific results are recorded below.
+Validation records cover specific combinations on Windows. Runs before 0.5.0 used Gradle 9.5.0 unless noted. Runs use JDK 25.0.2 unless noted. The original October 6 matrix used `0.1.0-SNAPSHOT`. The initial October 18 follow-up used development changes after `0.2.0`. Release-specific results are recorded below.
+
+## 0.5.0 release verification (2026-12-27)
+
+The root `check build` run passed 72 JVM tests with no skips. All seven local distribution files matched `SHA256SUMS.txt`.
+
+The four stable game and loader pairs below passed the compatibility fixture on Windows with JDK 25.0.2, Gradle 9.9.4 and Cloth Config 26.4.173. Fabric used Loom 1.20.2 and NeoForge used ModDevGradle 2.0.151. Each run exited successfully with a fresh, complete `PASS`. The report matched the requested loader, game, Mojang namespace and run ID. Input isolation and runtime checks remained enabled.
+
+| Game | Development runtime | Run ID |
+| --- | --- | --- |
+| 26.4 | Fabric Loader 0.20.1, API 0.169.4+26.4 | `1798347178960-d41e1d8c-21f3-4cec-b3c1-b8f5fcc9c980` |
+| 26.4 | NeoForge 26.4.0.34-beta | `1798347265402-438c6149-d50a-4701-a136-56cab2a18265` |
+| 26.4.1 | Fabric Loader 0.20.1, API 0.170.1+26.4.1 | `1798347098179-9c0c16d7-0799-410b-a13e-38b11f7c5460` |
+| 26.4.1 | NeoForge 26.4.1.5-beta | `1798347339871-97516cd0-88af-4bdc-b306-435d42e8124c` |
+
+The checks covered native input isolation and polling, Unicode text, selection and replacement in an EditBox, language reloads, background movement, a disposable singleplayer world, server fixture commands, inventory clicks and Cloth controls. They also verified PNG dimensions and visible text and inventory regions against the matching UI snapshots. No production, multiplayer or shader support is inferred from this matrix.
+
+To repeat these checks in a graphical desktop session, run one loader at a time.
+
+```powershell
+.\scripts\verify-compatibility.ps1 -Loader fabric -MinecraftVersions '26.4','26.4.1'
+.\scripts\verify-compatibility.ps1 -Loader neoforge -MinecraftVersions '26.4','26.4.1'
+```
 
 ## 0.4.0 release verification (2026-11-13)
 

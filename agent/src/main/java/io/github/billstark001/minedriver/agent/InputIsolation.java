@@ -218,8 +218,9 @@ final class InputIsolation implements AutoCloseable {
     Reflect.set(mouse, "mousePressedTime", 0.0);
     for (String name : List.of("smoothTurnX", "smoothTurnY"))
       Reflect.call(Reflect.field(mouse, name), "reset");
-    for (String name : List.of("isLeftPressed", "isMiddlePressed", "isRightPressed"))
-      Reflect.set(mouse, name, false);
+    if (game.adapter.hasPressedButtonFields())
+      for (String name : List.of("isLeftPressed", "isMiddlePressed", "isRightPressed"))
+        Reflect.set(mouse, name, false);
     for (String name : List.of("accumulatedDX", "accumulatedDY")) Reflect.set(mouse, name, 0.0);
     Reflect.call(mouse, "setIgnoreFirstMove");
     Object screen = game.screen();
@@ -284,7 +285,7 @@ final class InputIsolation implements AutoCloseable {
   }
 
   void button(int button, boolean pressed) {
-    if (!InputGate.isolated()) return;
+    if (!InputGate.isolated() || !game.adapter.hasPressedButtonFields()) return;
     Class<?> constants = game.type("com.mojang.blaze3d.platform.InputConstants");
     Object mouse = Reflect.field(game.minecraft, "mouseHandler");
     for (String name : List.of("LEFT", "MIDDLE", "RIGHT"))

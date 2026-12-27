@@ -1,9 +1,10 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.17.11' apply false
-    id 'net.fabricmc.fabric-loom-remap' version '1.17.11' apply false
+    id 'net.fabricmc.fabric-loom' version '1.20.2' apply false
+    id 'net.fabricmc.fabric-loom-remap' version '1.20.2' apply false
     id 'io.github.billstark001.minedriver'
 }
 def minecraftVersion = providers.gradleProperty('mcVersion').getOrElse('26.1.2')
+def current = minecraftVersion in ['26.4', '26.4.1']
 def obfuscated = minecraftVersion in ['1.21.1', '1.21.11']
 def mappingKind = providers.gradleProperty('mappings').getOrElse('mojang')
 if (!(mappingKind in ['mojang', 'yarn']) || (mappingKind == 'yarn' && !obfuscated)) throw new GradleException("Unsupported mapping fixture: ${minecraftVersion}/${mappingKind}")
@@ -18,9 +19,16 @@ dependencies {
         modImplementation 'net.fabricmc:fabric-loader:0.19.5'
         modImplementation "me.shedaniel.cloth:cloth-config-fabric:${['1.21.1': '15.0.140', '1.21.11': '21.11.153'][minecraftVersion]}"
     } else {
-        implementation 'net.fabricmc:fabric-loader:0.19.5'
-        implementation "me.shedaniel.cloth:cloth-config-fabric:${['26.1.2': '26.1.154', '26.2': '26.2.155', '26.3': '26.3.159'][minecraftVersion]}"
+        implementation "net.fabricmc:fabric-loader:${current ? '0.20.1' : '0.19.5'}"
+        if (current) {
+            def api = minecraftVersion == '26.4' ? '0.169.4+26.4' : '0.170.1+26.4.1'
+            implementation "net.fabricmc.fabric-api:fabric-api:${api}"
+        }
+        implementation "me.shedaniel.cloth:cloth-config-fabric:${['26.1.2': '26.1.154', '26.2': '26.2.155', '26.3': '26.3.159', '26.4': '26.4.173', '26.4.1': '26.4.173'][minecraftVersion]}"
     }
+}
+if (minecraftVersion == '26.3' || current) {
+    loom.runs.client.vmArgs('-XX:StackShadowPages=32', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED')
 }
 sourceSets.minedriver.java.srcDir(mappingKind == 'yarn' ? '../src/yarn/java' : '../src/minedriver/java')
 mineDriver {

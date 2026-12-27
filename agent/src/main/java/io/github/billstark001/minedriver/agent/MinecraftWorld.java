@@ -79,10 +79,9 @@ final class MinecraftWorld {
         () -> {
           Object server = game.server();
           Object commands = Reflect.call(server, "getCommands");
-          Object dispatcher = Reflect.call(commands, "getDispatcher");
           String normalized = command.startsWith("/") ? command.substring(1) : command;
-          return Reflect.call(
-              dispatcher, "execute", normalized, Reflect.call(server, "createCommandSourceStack"));
+          return game.adapter.executeCommand(
+              game, commands, Reflect.call(server, "createCommandSourceStack"), normalized);
         },
         timeout);
   }

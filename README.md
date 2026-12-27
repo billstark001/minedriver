@@ -21,10 +21,11 @@ The tool ships **no loader mod metadata or mod initializer**. Its separate `mine
 
 ## Try it
 
-Use JDK 25. The wrapper pins Gradle 9.5.0. Client runs need a working display/graphics environment; the first integration run downloads Minecraft dependencies and assets.
+Use JDK 25. The wrapper pins Gradle 9.9.4. Client runs need a working display/graphics environment; the first integration run downloads Minecraft dependencies and assets.
 
 ```powershell
 .\gradlew.bat check build :cli:installDist
+.\cli\build\install\minedriver\bin\minedriver.bat --version
 .\gradlew.bat -p integration/neoforge mineDriverCheck
 .\gradlew.bat -p integration/neoforge mineDriverCheck -Pprobe=runtime -Pisolation=false
 .\gradlew.bat -p integration/neoforge '-Pplan=../../examples/plans/neoforge-settings.json' '-Pprobe=fixture' mineDriverCheck
@@ -45,7 +46,7 @@ pluginManagement {
 }
 ```
 
-Alternatively, run `publishToMavenLocal` in this checkout, add `mavenLocal()` to the consuming project's plugin repositories, and apply `id 'io.github.billstark001.minedriver' version '0.4.0'`.
+Alternatively, run `publishToMavenLocal` in this checkout, add `mavenLocal()` to the consuming project's plugin repositories, and apply `id 'io.github.billstark001.minedriver' version '0.5.0'`.
 
 In the loader subproject, apply MineDriver alongside your existing Loom/ModDevGradle plugin:
 
@@ -173,7 +174,7 @@ The opt-in [Iris integration example](integration/iris/README.md) uses the same 
 
 ## Support and development
 
-Current runtime adapters support **Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3**. See the [tested combinations and 26.4 snapshot status](docs/validation.md). Driver artifacts target Java 17 bytecode; building this project and running the tested game integrations uses JDK 25. Fabric development projects on 1.21.1/1.21.11 support Mojang and Yarn mappings with the `net.fabricmc.fabric-loom-remap` plugin (tested with Loom 1.17.11). Production/intermediary runtimes remain outside this adapter matrix.
+Current runtime adapters support **Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1**. See the [tested combinations and validation results](docs/validation.md). Driver artifacts target Java 17 bytecode; building this project and running the tested game integrations uses JDK 25. Fabric development projects on 1.21.1/1.21.11 support Mojang and Yarn mappings with the `net.fabricmc.fabric-loom-remap` plugin (tested with Loom 1.17.11). Production/intermediary runtimes remain outside this adapter matrix.
 
 Development detection is required by default. `allowProduction=true` opts into experimental production/unclassified use; `allowUnsupportedRuntime=true` separately opts into unknown versions. Neither provides compatibility guarantees or a sandbox. Java scenarios execute trusted code in the game process.
 

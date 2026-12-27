@@ -1,8 +1,8 @@
 param(
     [ValidateSet('fabric', 'neoforge')]
     [string]$Loader = 'fabric',
-    [ValidateSet('1.21.1', '1.21.11', '26.1.2', '26.2', '26.3')]
-    [string[]]$MinecraftVersions = @('1.21.1', '1.21.11', '26.1.2', '26.2', '26.3'),
+    [ValidateSet('1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4', '26.4.1')]
+    [string[]]$MinecraftVersions = @('1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4', '26.4.1'),
     [ValidateSet('mojang', 'yarn')]
     [string]$Mappings = 'mojang'
 )

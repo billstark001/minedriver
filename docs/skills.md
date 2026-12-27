@@ -28,12 +28,12 @@ npx skills add billstark001/minedriver --skill minedriver -a codex -g
 gh skill install billstark001/minedriver .agents/skills/minedriver/SKILL.md --allow-hidden-dirs --agent codex --scope user
 ```
 
-To pin the source, use `billstark001/minedriver@v0.4.0` with `npx skills` or add `--pin v0.4.0` with GitHub CLI. See the [skills CLI options](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-add) and [GitHub CLI reference](https://cli.github.com/manual/gh_skill_install).
+To pin the source, use `billstark001/minedriver@v0.5.0` with `npx skills` or add `--pin v0.5.0` with GitHub CLI. See the [skills CLI options](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-add) and [GitHub CLI reference](https://cli.github.com/manual/gh_skill_install).
 
 In Codex, you can also invoke its built-in installer with this prompt.
 
 ```text
-Use $skill-installer to install the minedriver skill from https://github.com/billstark001/minedriver/tree/v0.4.0/.agents/skills/minedriver
+Use $skill-installer to install the minedriver skill from https://github.com/billstark001/minedriver/tree/v0.5.0/.agents/skills/minedriver
 ```
 
 ## Install manually
@@ -83,7 +83,7 @@ The skill routes these tasks to [session operations](../.agents/skills/minedrive
 
 ## Runtime prerequisites
 
-Use the [project setup](../README.md#add-to-a-mod-project) for the Gradle plugin. Building MineDriver uses JDK 25; client runs need native loader assets and a display/graphics environment. The game adapters cover Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3; Fabric 1.21.1/1.21.11 supports Mojang and Yarn development mappings. See [validation](validation.md) for the actual tested combinations.
+Use the [project setup](../README.md#add-to-a-mod-project) for the Gradle plugin. Building MineDriver uses JDK 25; client runs need native loader assets and a display/graphics environment. The game adapters cover Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1. Fabric 1.21.1/1.21.11 supports Mojang and Yarn development mappings. See [validation](validation.md) for the actual tested combinations.
 
 For interactive work, start the consuming project's `mineDriverRun`, then use the installed CLI or a host-configured MCP stdio bridge. Build the CLI with `./gradlew :cli:installDist` from the MineDriver checkout; its executable is `cli/build/install/minedriver/bin/minedriver` (`minedriver.bat` on Windows).
 

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
+- Support the stable Minecraft 26.4 and 26.4.1 development clients on Fabric and NeoForge. Keep explicit version checks for unverified patches and prereleases.
+- Isolate SDL file-drop events with the new path-list callback and retain the earlier window-handle signatures.
+- Adapt keyboard repeat, mouse state and the server command parser to 26.4. Resolve SDL shortcut keys with the current keyboard layout and verify Select All in a real text field.
+- Exercise the new versions in the compatibility fixtures. Check screenshot dimensions and visible text and item draws against the paired UI snapshot.
+- Report the installed distribution version with minedriver --version. Update the wrapper to Gradle 9.9.4 for the current Loom fixtures.
+
 ## [0.4.0] - 2026-11-13
 
 - Add opt-in Iris activation and deliberate GLSL compile-failure scenarios with project-owned shader packs, actual pipeline/error evidence, game-frame pixel assertions and recovery checks. The separate integration fixture uses the existing scenario/extension/profile APIs without adding core rendering APIs or dependencies.

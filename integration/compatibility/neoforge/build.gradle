@@ -1,18 +1,32 @@
 plugins {
-    id 'net.neoforged.moddev' version '2.0.147'
+    id 'net.neoforged.moddev' version '2.0.151'
     id 'io.github.billstark001.minedriver'
 }
-def versions = ['1.21.1': '21.1.262', '1.21.11': '21.11.44', '26.1.2': '26.1.2.87', '26.2': '26.2.0.88', '26.3': '26.3.0.48-beta']
+def versions = ['1.21.1': '21.1.262', '1.21.11': '21.11.44', '26.1.2': '26.1.2.87', '26.2': '26.2.0.88', '26.3': '26.3.0.48-beta', '26.4': '26.4.0.34-beta', '26.4.1': '26.4.1.5-beta']
 def minecraftVersion = providers.gradleProperty('mcVersion').getOrElse('26.1.2')
 if (!versions.containsKey(minecraftVersion)) throw new GradleException("No pinned NeoForge for ${minecraftVersion}")
 java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
 repositories { maven { url = 'https://maven.shedaniel.me/' } }
 dependencies {
-    implementation "me.shedaniel.cloth:cloth-config-neoforge:${['1.21.1': '15.0.140', '1.21.11': '21.11.153', '26.1.2': '26.1.154', '26.2': '26.2.155', '26.3': '26.3.159'][minecraftVersion]}"
+    implementation "me.shedaniel.cloth:cloth-config-neoforge:${['1.21.1': '15.0.140', '1.21.11': '21.11.153', '26.1.2': '26.1.154', '26.2': '26.2.155', '26.3': '26.3.159', '26.4': '26.4.173', '26.4.1': '26.4.173'][minecraftVersion]}"
 }
 neoForge {
-    version = versions[minecraftVersion]
-    runs { client { client() } }
+    if (minecraftVersion in ['26.4', '26.4.1']) {
+        enable {
+            version = versions[minecraftVersion]
+            disableRecompilation = true
+        }
+    } else {
+        version = versions[minecraftVersion]
+    }
+    runs {
+        client {
+            client()
+            if (minecraftVersion in ['26.3', '26.4', '26.4.1']) {
+                jvmArguments.addAll('-XX:StackShadowPages=32', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED')
+            }
+        }
+    }
 }
 sourceSets.minedriver.java.srcDir('../src/minedriver/java')
 mineDriver {

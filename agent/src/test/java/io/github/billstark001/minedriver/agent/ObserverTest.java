@@ -16,6 +16,42 @@ import org.junit.jupiter.api.io.TempDir;
 class ObserverTest {
   @TempDir Path directory;
 
+  public record OldKey(int key, int scanCode, int modifiers) {}
+
+  public record NewKey(int key, int scanCode, int modifiers, boolean repeat) {}
+
+  @Test
+  void sdlKeyboardAndMouseFollowTheRuntimeContract() {
+    var old = MinecraftAdapter.forVersion("26.3");
+    assertTrue(old.hasPressedButtonFields());
+    assertEquals(new OldKey(65, 4, 2), old.keyEvent(OldKey.class, 65, 4, 2, true));
+    for (String version : java.util.List.of("26.4", "26.4.1")) {
+      var current = MinecraftAdapter.forVersion(version);
+      assertFalse(current.hasPressedButtonFields());
+      for (boolean repeat : new boolean[] {false, true}) {
+        assertEquals(
+            new NewKey(65, 4, 2, repeat), current.keyEvent(NewKey.class, 65, 4, 2, repeat));
+      }
+    }
+  }
+
+  @Test
+  void shortcutKeycodesAreDerivedOnlyForSdlAndPreserveExplicitValues() throws Exception {
+    var game = runtime("shortcut-keycodes");
+    try {
+      for (String version : java.util.List.of("26.3", "26.4", "26.4.1")) {
+        var adapter = MinecraftAdapter.forVersion(version);
+        assertEquals(97, adapter.secondaryKey(game, 4, 0, 192));
+        assertEquals(113, adapter.secondaryKey(game, 4, 113, 192));
+      }
+      var glfw = MinecraftAdapter.forVersion("26.2");
+      assertEquals(0, glfw.secondaryKey(game, 65, 0, 2));
+      assertEquals(30, glfw.secondaryKey(game, 65, 30, 2));
+    } finally {
+      game.visuals.close();
+    }
+  }
+
   private GameRuntime runtime(String id) throws Exception {
     Path file = directory.resolve(id + ".json");
     Json.write(
@@ -36,10 +72,23 @@ class ObserverTest {
   }
 
   @Test
+  void explicitSdlRuntimesRejectUnverifiedPatchesAndPrereleases() {
+    for (String version : java.util.List.of("26.3", "26.4", "26.4.1")) {
+      assertTrue(MinecraftAdapter.VERSIONS.contains(version));
+      assertTrue(MinecraftAdapter.forVersion(version).sdl());
+    }
+    assertFalse(MinecraftAdapter.forVersion("26.2").sdl());
+    for (String version : java.util.List.of("26.4.1-rc-1", "26.4.2", "26.5")) {
+      assertFalse(MinecraftAdapter.VERSIONS.contains(version));
+      assertThrows(DriverException.class, () -> MinecraftAdapter.forVersion(version));
+    }
+  }
+
+  @Test
   @SuppressWarnings("unchecked")
   void unknownNativeAdaptersNeverGuessGlfw() throws Exception {
     var game = runtime("unknown-adapter");
-    ((Map<String, Object>) Reflect.field(game, "environment")).put("minecraft", "26.4");
+    ((Map<String, Object>) Reflect.field(game, "environment")).put("minecraft", "26.4.2");
     assertEquals("UNSUPPORTED_API", assertThrows(DriverException.class, game::focused).code());
   }
 

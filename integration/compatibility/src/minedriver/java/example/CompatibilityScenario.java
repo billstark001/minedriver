@@ -1,10 +1,14 @@
 package example;
 
+import com.google.gson.JsonParser;
 import io.github.billstark001.minedriver.api.ProbeContext;
 import io.github.billstark001.minedriver.api.Scenario;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 
 /** Compiles unchanged against each pinned Mojang-named runtime; assertions use native state. */
@@ -46,7 +50,13 @@ public final class CompatibilityScenario implements Scenario {
                 keyboard.getClass().getDeclaredMethod("keyPress", long.class, int.class, event);
             callback.setAccessible(true);
             Object key =
-                event.getConstructor(int.class, int.class, int.class).newInstance(escape, 0, 0);
+                List.of("26.4", "26.4.1").contains(version)
+                    ? event
+                        .getConstructor(int.class, int.class, int.class, boolean.class)
+                        .newInstance(escape, 0, 0, false)
+                    : event
+                        .getConstructor(int.class, int.class, int.class)
+                        .newInstance(escape, 0, 0);
             callback.invoke(keyboard, handle, 1, key);
             callback.invoke(keyboard, handle, 0, key);
           }
@@ -67,7 +77,7 @@ public final class CompatibilityScenario implements Scenario {
         render.get("failure") == null, "Render adapter has no capture errors: " + render);
     context.require(
         !((List<?>) render.get("draws")).isEmpty(), "Rendered text geometry is captured");
-    context.screenshot("compatibility-options");
+    checkCapture(context, "compatibility-options", "text");
     context.call("input.key", Map.of("key", "ESCAPE"));
     context.require(
         inspect(context).get("screen").toString().endsWith(".TitleScreen"),
@@ -85,6 +95,19 @@ public final class CompatibilityScenario implements Scenario {
     context.require(
         "MineDriver文字".equals(context.onClient(textScreen::value)),
         "Native character callbacks reach the focused EditBox");
+    if (List.of("26.3", "26.4", "26.4.1").contains(version)) {
+      int shortcut =
+          context.onClient(
+              () ->
+                  Class.forName("net.minecraft.client.input.InputQuirks")
+                      .getField("EDIT_SHORTCUT_KEY_MODIFIER")
+                      .getInt(null));
+      context.call("input.key", Map.of("key", "A", "modifiers", shortcut));
+      context.call("input.text", Map.of("value", "replacement"));
+      context.require(
+          "replacement".equals(context.onClient(textScreen::value)),
+          "SDL select-all shortcut replaces the entire EditBox value");
+    }
     context.call("ui.title");
     context.call("resources.language", Map.of("code", "zh_cn"));
     context.call("assert.widget", Map.of("selector", Map.of("key", "menu.options")));
@@ -185,13 +208,54 @@ public final class CompatibilityScenario implements Scenario {
         "server confirms inventory replacement",
         Duration.ofSeconds(10),
         () -> count(context) == 16);
-    context.screenshot("compatibility-inventory");
+    checkCapture(context, "compatibility-inventory", "item");
     context.call("input.key", Map.of("key", "ESCAPE"));
     context.call("network.command", Map.of("command", "time set noon"));
     context.require(
         Boolean.TRUE.equals(((Map<?, ?>) context.call("network.inspect")).get("connected")),
         "Native play connection");
     context.call("world.disconnect");
+  }
+
+  private static void checkCapture(ProbeContext context, String name, String type)
+      throws Exception {
+    var capture = (Map<?, ?>) context.screenshot(name);
+    var image = ImageIO.read(Path.of(capture.get("path").toString()).toFile());
+    var sidecar = Path.of(capture.get("uiSnapshot").toString());
+    var ui = JsonParser.parseString(Files.readString(sidecar)).getAsJsonObject();
+    var window = ui.getAsJsonObject("window");
+    var render = ui.getAsJsonObject("render");
+    context.require(
+        image != null
+            && image.getWidth() == window.get("width").getAsInt()
+            && image.getHeight() == window.get("height").getAsInt(),
+        name + " PNG matches the framebuffer dimensions");
+    context.require(
+        ui.get("screenId").equals(render.get("screenId"))
+            && ui.get("frame").getAsLong()
+                == ((Number) capture.get("requestedAfterFrame")).longValue(),
+        name + " has the matching UI snapshot");
+
+    // Both immediate GUI draws and extracted render states use GUI coordinates.
+    double scale = window.get("scale").getAsDouble();
+    for (var element : render.getAsJsonArray("draws")) {
+      var draw = element.getAsJsonObject();
+      if (!type.equals(draw.get("type").getAsString())) continue;
+      var bounds = draw.getAsJsonObject("clippedBounds");
+      double x = bounds.get("x").getAsDouble(), y = bounds.get("y").getAsDouble();
+      int left = Math.max(0, (int) Math.floor(x * scale));
+      int top = Math.max(0, (int) Math.floor(y * scale));
+      int right =
+          Math.min(
+              image.getWidth(), (int) Math.ceil((x + bounds.get("width").getAsDouble()) * scale));
+      int bottom =
+          Math.min(
+              image.getHeight(), (int) Math.ceil((y + bounds.get("height").getAsDouble()) * scale));
+      for (int row = top; row < bottom; row++)
+        for (int col = left; col < right; col++)
+          if (image.getRGB(col, row) != image.getRGB(left, top)) return;
+    }
+    context.require(false, name + " contains visible pixels within a " + type + " draw");
   }
 
   private static Map<?, ?> inspect(ProbeContext context) {
@@ -212,7 +276,7 @@ public final class CompatibilityScenario implements Scenario {
   private static boolean polled(String version) throws Exception {
     Class<?> constants = Class.forName("com.mojang.blaze3d.platform.InputConstants");
     int key = constants.getField("KEY_W").getInt(null);
-    if (version.equals("26.3"))
+    if (List.of("26.3", "26.4", "26.4.1").contains(version))
       return (Boolean) constants.getMethod("isKeyDown", int.class).invoke(null, key);
     if (version.equals("1.21.1"))
       return (Boolean)
@@ -223,7 +287,7 @@ public final class CompatibilityScenario implements Scenario {
   }
 
   private static void visibility(String version, boolean visible) throws Exception {
-    boolean sdl = version.equals("26.3");
+    boolean sdl = List.of("26.3", "26.4", "26.4.1").contains(version);
     String method =
         sdl
             ? (visible ? "SDL_ShowWindow" : "SDL_HideWindow")

@@ -182,9 +182,10 @@ final class InputTransformer implements ClassFileTransformer {
       if (method.equals("onScroll") && descriptor.equals("(JDD)V")) return "scroll";
       if (method.equals("onMove") && Set.of("(JDD)V", "(JDDDD)V").contains(descriptor))
         return "move";
+      // SDL in 26.4 forwards dropped paths without the window handle.
       if (method.equals("onDrop")
-          && Set.of("(JLjava/util/List;)V", "(JLjava/util/List;I)V").contains(descriptor))
-        return "drop";
+          && Set.of("(Ljava/util/List;)V", "(JLjava/util/List;)V", "(JLjava/util/List;I)V")
+              .contains(descriptor)) return "drop";
       if (method.equals("resyncMousePosition") && descriptor.equals("()V")) return "cursor";
     }
     return null;
